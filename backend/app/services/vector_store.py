@@ -55,18 +55,24 @@ class VectorStoreService:
         collection_name: str | None = None,
     ) -> None:
         settings = get_settings()
+        self._explicit_persist_dir = persist_directory is not None
         self.persist_directory = Path(persist_directory or settings.vector_db_path)
         self.collection_name = collection_name or settings.chroma_collection_name
         self.index_path = self.persist_directory / f"{self.collection_name}.json.gz"
+        self._fallback_index_path = Path(settings.data_dir) / f"{self.collection_name}.json.gz"
         self._records: dict[str, dict[str, Any]] = {}
         self._load()
 
     def _load(self) -> None:
         """Load persisted records from gzipped JSON if the index file exists."""
-        if not self.index_path.exists():
-            self._records = {}
-            return
-        with gzip.open(self.index_path, "rt", encoding="utf-8") as handle:
+        source_path = self.index_path
+        if not source_path.exists():
+            if not self._explicit_persist_dir and self._fallback_index_path.exists():
+                source_path = self._fallback_index_path
+            else:
+                self._records = {}
+                return
+        with gzip.open(source_path, "rt", encoding="utf-8") as handle:
             payload = json.load(handle)
         items = payload.get("records", []) if isinstance(payload, dict) else []
         self._records = {

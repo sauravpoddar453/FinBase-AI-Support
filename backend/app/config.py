@@ -49,11 +49,12 @@ class Settings(BaseModel):
     """Typed configuration loaded from environment variables."""
 
     gemini_api_key: str = Field(
-        default_factory=lambda: os.getenv("GEMINI_API_KEY") or os.getenv("LLM_API_KEY", "")
+        default_factory=lambda: (os.getenv("GEMINI_API_KEY") or os.getenv("LLM_API_KEY", "")).strip()
     )
     gemini_model: str = Field(
-        default_factory=lambda: os.getenv("GEMINI_MODEL")
-        or os.getenv("LLM_MODEL", "gemini-2.5-flash")
+        default_factory=lambda: (
+            os.getenv("GEMINI_MODEL") or os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
+        ).strip()
     )
     embedding_model: str = Field(default_factory=_default_embedding_model)
     embedding_dimensions: int = Field(

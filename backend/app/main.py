@@ -134,6 +134,18 @@ def create_app() -> FastAPI:
     def health_check() -> dict[str, str]:
         return {"status": "ok", "service": "FinBase RAG Assistant"}
 
+    @application.get("/api/status", tags=["health"])
+    def service_status() -> dict[str, object]:
+        store = VectorStoreService()
+        return {
+            "status": "ok",
+            "service": "FinBase RAG Assistant",
+            "gemini_configured": bool(settings.gemini_api_key.strip()),
+            "model": settings.gemini_model,
+            "embedding_model": settings.embedding_model,
+            "indexed_chunks": store.count(),
+        }
+
     application.include_router(chat_router)
     return application
 

@@ -51,7 +51,23 @@ def chat_endpoint(payload: ChatRequest) -> ChatResponse:
         ) from exc
     except Exception as exc:
         logger.exception("Failed to process chat request: %s", exc)
-        msg = str(exc).lower()
+        raw_msg = str(exc)
+        msg = raw_msg.lower()
+        if "gemini_api_key is not configured" in msg:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="GEMINI_API_KEY is not configured on the server. Add it in Vercel Environment Variables.",
+            ) from exc
+        if "429" in raw_msg or "resource_exhausted" in msg:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Gemini API rate limit reached. Please wait a moment and try again.",
+            ) from exc
+        if "api_key_invalid" in msg or "401" in raw_msg or "403" in raw_msg or "permission_denied" in msg:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Gemini API authentication failed. Please check GEMINI_API_KEY in Vercel Environment Variables.",
+            ) from exc
         if "chroma" in msg or "vector" in msg or "sqlite" in msg or "database" in msg:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -64,7 +80,7 @@ def chat_endpoint(payload: ChatRequest) -> ChatResponse:
             ) from exc
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Unable to generate a response right now. Please try again shortly.",
+            detail=f"Unable to generate a response right now ({type(exc).__name__}). Please try again shortly.",
         ) from exc
 
     sources = [
