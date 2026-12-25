@@ -1,17 +1,22 @@
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"
-).replace(/\/+$/, "");
+const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
 const REQUEST_TIMEOUT_MS = 45000;
 
+function getApiTargetLabel() {
+  return (
+    API_BASE_URL ||
+    (typeof window !== "undefined" ? window.location.origin : "the FinBase API")
+  );
+}
+
 /**
- * Check backend health endpoint (`GET /`).
+ * Check backend health endpoint (`GET /api/health`).
  */
 export async function checkBackendHealth() {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 5000);
   try {
-    const response = await fetch(`${API_BASE_URL}/`, {
+    const response = await fetch(`${API_BASE_URL}/api/health`, {
       method: "GET",
       signal: controller.signal,
     });
@@ -68,7 +73,7 @@ export async function sendChatMessage({ question, conversationId }) {
     }
     if (error instanceof TypeError) {
       throw new Error(
-        `Unable to reach the FinBase API at ${API_BASE_URL}. Ensure the backend server is running.`
+        `Unable to reach the FinBase API at ${getApiTargetLabel()}. Ensure the backend server is running.`
       );
     }
     throw error;
@@ -145,7 +150,7 @@ export async function transcribeAudio({ audioBlob }) {
     }
     if (error instanceof TypeError) {
       throw new Error(
-        `Unable to reach the FinBase API at ${API_BASE_URL}. Ensure the backend server is running.`
+        `Unable to reach the FinBase API at ${getApiTargetLabel()}. Ensure the backend server is running.`
       );
     }
     throw error;

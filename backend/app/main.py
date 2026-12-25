@@ -115,6 +115,7 @@ def create_app() -> FastAPI:
         )
 
     @application.get("/", tags=["health"])
+    @application.get("/api/health", tags=["health"])
     def health_check() -> dict[str, str]:
         return {"status": "ok", "service": "FinBase RAG Assistant"}
 

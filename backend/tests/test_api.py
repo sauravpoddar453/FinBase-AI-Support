@@ -15,10 +15,11 @@ from app.services.llm_service import ABSTENTION_MESSAGE, ChatAnswer
 
 def test_health_check_and_cors() -> None:
     with TestClient(app_main.create_app()) as client:
-        res = client.get("/", headers={"Origin": "http://localhost:5173"})
-        assert res.status_code == 200
-        assert res.json() == {"status": "ok", "service": "FinBase RAG Assistant"}
-        assert res.headers.get("access-control-allow-origin") == "http://localhost:5173"
+        for path in ("/", "/api/health"):
+            res = client.get(path, headers={"Origin": "http://localhost:5173"})
+            assert res.status_code == 200
+            assert res.json() == {"status": "ok", "service": "FinBase RAG Assistant"}
+            assert res.headers.get("access-control-allow-origin") == "http://localhost:5173"
 
 
 def test_chat_endpoint_grounded_response(monkeypatch) -> None:

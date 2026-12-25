@@ -12,6 +12,11 @@ from pydantic import BaseModel, Field
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BACKEND_DIR / ".env")
 
+if os.getenv("VERCEL"):
+    # Vercel serverless filesystem is read-only outside /tmp.
+    os.environ.setdefault("HF_HOME", "/tmp/huggingface")
+    os.environ.setdefault("SENTENCE_TRANSFORMERS_HOME", "/tmp/sentence_transformers")
+
 PDF_CATEGORY_MAP: dict[str, str] = {
     "sample_1.pdf": "fixed_deposits_wealth",
     "sample_2.pdf": "payments_upi",
@@ -27,6 +32,15 @@ def _resolve_backend_path(raw_path: str, default_subdir: str) -> Path:
     if not path.is_absolute():
         path = (BACKEND_DIR / path).resolve()
     return path
+
+
+def _default_vector_db_path() -> Path:
+    raw_path = os.getenv("VECTOR_DB_PATH")
+    if raw_path:
+        return _resolve_backend_path(raw_path, "vector_store")
+    if os.getenv("VERCEL"):
+        return Path("/tmp/vector_store")
+    return _resolve_backend_path("./vector_store", "vector_store")
 
 
 class Settings(BaseModel):
@@ -45,9 +59,7 @@ class Settings(BaseModel):
         )
     )
     vector_db_path: Path = Field(
-        default_factory=lambda: _resolve_backend_path(
-            os.getenv("VECTOR_DB_PATH", "./vector_store"), "vector_store"
-        )
+        default_factory=_default_vector_db_path
     )
     chroma_collection_name: str = Field(
         default_factory=lambda: os.getenv("CHROMA_COLLECTION_NAME", "finbase_knowledge_base")
