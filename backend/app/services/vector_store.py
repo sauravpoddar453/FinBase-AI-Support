@@ -1,12 +1,14 @@
-"""Persistent ChromaDB vector store with file-hash deduplication."""
+"""Lightweight gzipped-JSON vector store with file-hash deduplication."""
 
 from __future__ import annotations
 
+import gzip
 import hashlib
+import json
+import math
+import operator
 from pathlib import Path
 from typing import Any
-
-import chromadb
 
 from app.config import get_settings
 
@@ -20,8 +22,32 @@ def compute_file_hash(file_path: Path) -> str:
     return sha256.hexdigest()
 
 
+def _normalize(vec: list[float]) -> list[float]:
+    norm = math.sqrt(sum(v * v for v in vec))
+    if norm == 0.0:
+        return vec
+    return [v / norm for v in vec]
+
+
+def _matches_where(metadata: dict[str, Any], where: dict[str, Any] | None) -> bool:
+    """Evaluate simple Chroma-style equality and `$in` metadata filters."""
+    if not where:
+        return True
+    for key, condition in where.items():
+        actual = metadata.get(key)
+        if isinstance(condition, dict):
+            if "$in" in condition:
+                if actual not in condition["$in"]:
+                    return False
+            else:
+                return False
+        elif actual != condition:
+            return False
+    return True
+
+
 class VectorStoreService:
-    """Manages persistent ChromaDB storage and deduplicated document indexing."""
+    """Manages persistent lightweight vector storage and deduplicated document indexing."""
 
     def __init__(
         self,
@@ -30,80 +56,110 @@ class VectorStoreService:
     ) -> None:
         settings = get_settings()
         self.persist_directory = Path(persist_directory or settings.vector_db_path)
-        self.persist_directory.mkdir(parents=True, exist_ok=True)
         self.collection_name = collection_name or settings.chroma_collection_name
-        self.client = chromadb.PersistentClient(path=str(self.persist_directory))
-        self.collection = self.client.get_or_create_collection(
-            name=self.collection_name,
-            metadata={"hnsw:space": "cosine"},
-        )
+        self.index_path = self.persist_directory / f"{self.collection_name}.json.gz"
+        self._records: dict[str, dict[str, Any]] = {}
+        self._load()
+
+    def _load(self) -> None:
+        """Load persisted records from gzipped JSON if the index file exists."""
+        if not self.index_path.exists():
+            self._records = {}
+            return
+        with gzip.open(self.index_path, "rt", encoding="utf-8") as handle:
+            payload = json.load(handle)
+        items = payload.get("records", []) if isinstance(payload, dict) else []
+        self._records = {
+            str(item["id"]): {
+                "id": str(item["id"]),
+                "text": str(item["text"]),
+                "metadata": dict(item.get("metadata") or {}),
+                "embedding": [float(v) for v in (item.get("embedding") or [])],
+            }
+            for item in items
+        }
+
+    def _save(self) -> None:
+        """Persist current records to gzipped JSON on disk."""
+        self.persist_directory.mkdir(parents=True, exist_ok=True)
+        serialized = [
+            {
+                "id": rec["id"],
+                "text": rec["text"],
+                "metadata": rec["metadata"],
+                "embedding": [round(float(v), 6) for v in rec["embedding"]],
+            }
+            for rec in self._records.values()
+        ]
+        tmp_path = self.index_path.with_suffix(".json.gz.tmp")
+        with gzip.open(tmp_path, "wt", encoding="utf-8", compresslevel=6) as handle:
+            json.dump({"records": serialized}, handle, ensure_ascii=False, separators=(",", ":"))
+        tmp_path.replace(self.index_path)
 
     def count(self) -> int:
         """Return total number of stored chunks in the collection."""
-        return self.collection.count()
+        return len(self._records)
 
     def is_document_up_to_date(self, source: str, file_hash: str) -> bool:
         """Return True if chunks for `source` already exist with matching `file_hash`."""
-        existing = self.collection.get(
-            where={"source": source},
-            limit=1,
-            include=["metadatas"],
-        )
-        metadatas = existing.get("metadatas") or []
-        if not metadatas:
-            return False
-        return metadatas[0].get("file_hash") == file_hash
+        for rec in self._records.values():
+            meta = rec["metadata"]
+            if meta.get("source") == source:
+                return meta.get("file_hash") == file_hash
+        return False
 
     def delete_document(self, source: str) -> None:
         """Delete all stored chunks belonging to `source`."""
-        existing = self.collection.get(where={"source": source}, include=[])
-        ids = existing.get("ids") or []
-        if ids:
-            self.collection.delete(ids=ids)
+        to_delete = [
+            chunk_id
+            for chunk_id, rec in self._records.items()
+            if rec["metadata"].get("source") == source
+        ]
+        if not to_delete:
+            return
+        for chunk_id in to_delete:
+            del self._records[chunk_id]
+        self._save()
 
     def upsert_chunks(
         self,
         chunks: list[dict[str, Any]],
         embeddings: list[list[float]],
-        batch_size: int = 100,
+        batch_size: int = 100,  # kept for API compatibility
     ) -> int:
-        """Insert or update chunk records and their embeddings into ChromaDB."""
+        """Insert or update chunk records and their normalized embeddings."""
+        del batch_size
         if len(chunks) != len(embeddings):
             raise ValueError("Chunks and embeddings lengths must match.")
         if not chunks:
             return 0
 
-        for start in range(0, len(chunks), batch_size):
-            end = start + batch_size
-            batch_chunks = chunks[start:end]
-            batch_embeddings = embeddings[start:end]
-
-            ids = [str(item["id"]) for item in batch_chunks]
-            documents = [str(item["text"]) for item in batch_chunks]
-            metadatas = [self._sanitize_metadata(item["metadata"]) for item in batch_chunks]
-
-            self.collection.upsert(
-                ids=ids,
-                documents=documents,
-                embeddings=batch_embeddings,
-                metadatas=metadatas,
-            )
+        for item, emb in zip(chunks, embeddings):
+            chunk_id = str(item["id"])
+            self._records[chunk_id] = {
+                "id": chunk_id,
+                "text": str(item["text"]),
+                "metadata": self._sanitize_metadata(item["metadata"]),
+                "embedding": _normalize([float(v) for v in emb]),
+            }
+        self._save()
         return len(chunks)
 
     def get_chunks_by_source(self, source: str, limit: int = 50) -> list[dict[str, Any]]:
         """Retrieve stored chunks for a given source PDF filename."""
-        result = self.collection.get(
-            where={"source": source},
-            limit=limit,
-            include=["documents", "metadatas"],
-        )
-        ids = result.get("ids") or []
-        documents = result.get("documents") or []
-        metadatas = result.get("metadatas") or []
-        return [
-            {"id": chunk_id, "text": doc, "metadata": meta}
-            for chunk_id, doc, meta in zip(ids, documents, metadatas)
-        ]
+        matches: list[dict[str, Any]] = []
+        for rec in self._records.values():
+            if rec["metadata"].get("source") == source:
+                matches.append(
+                    {
+                        "id": rec["id"],
+                        "text": rec["text"],
+                        "metadata": dict(rec["metadata"]),
+                    }
+                )
+                if len(matches) >= limit:
+                    break
+        return matches
 
     def query(
         self,
@@ -111,37 +167,37 @@ class VectorStoreService:
         top_k: int = 4,
         where: dict[str, Any] | None = None,
     ) -> list[dict[str, Any]]:
-        """Search the collection by embedding and return ranked chunk records."""
-        kwargs: dict[str, Any] = {
-            "query_embeddings": [query_embedding],
-            "n_results": top_k,
-            "include": ["documents", "metadatas", "distances"],
-        }
-        if where:
-            kwargs["where"] = where
+        """Search the collection by cosine similarity and return ranked chunk records."""
+        if not self._records or top_k <= 0:
+            return []
 
-        result = self.collection.query(**kwargs)
-        ids = (result.get("ids") or [[]])[0]
-        documents = (result.get("documents") or [[]])[0]
-        metadatas = (result.get("metadatas") or [[]])[0]
-        distances = (result.get("distances") or [[]])[0]
+        norm_query = _normalize([float(v) for v in query_embedding])
+        scored: list[tuple[float, dict[str, Any]]] = []
+        mul = operator.mul
 
+        for rec in self._records.values():
+            if not _matches_where(rec["metadata"], where):
+                continue
+            sim = float(sum(map(mul, norm_query, rec["embedding"])))
+            scored.append((sim, rec))
+
+        scored.sort(key=lambda pair: pair[0], reverse=True)
         records: list[dict[str, Any]] = []
-        for chunk_id, doc, meta, dist in zip(ids, documents, metadatas, distances):
+        for sim, rec in scored[:top_k]:
             records.append(
                 {
-                    "id": chunk_id,
-                    "text": doc,
-                    "metadata": meta,
-                    "distance": float(dist),
-                    "similarity": 1.0 - float(dist),
+                    "id": rec["id"],
+                    "text": rec["text"],
+                    "metadata": dict(rec["metadata"]),
+                    "distance": 1.0 - sim,
+                    "similarity": sim,
                 }
             )
         return records
 
     @staticmethod
     def _sanitize_metadata(metadata: dict[str, Any]) -> dict[str, str | int | float | bool]:
-        """Ensure all metadata values conform to ChromaDB primitive types."""
+        """Ensure all metadata values conform to primitive metadata types."""
         sanitized: dict[str, str | int | float | bool] = {}
         for key, value in metadata.items():
             if value is None:

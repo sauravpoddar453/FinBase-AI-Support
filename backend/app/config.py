@@ -12,11 +12,6 @@ from pydantic import BaseModel, Field
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BACKEND_DIR / ".env")
 
-if os.getenv("VERCEL"):
-    # Vercel serverless filesystem is read-only outside /tmp.
-    os.environ.setdefault("HF_HOME", "/tmp/huggingface")
-    os.environ.setdefault("SENTENCE_TRANSFORMERS_HOME", "/tmp/sentence_transformers")
-
 PDF_CATEGORY_MAP: dict[str, str] = {
     "sample_1.pdf": "fixed_deposits_wealth",
     "sample_2.pdf": "payments_upi",
@@ -43,6 +38,13 @@ def _default_vector_db_path() -> Path:
     return _resolve_backend_path("./vector_store", "vector_store")
 
 
+def _default_embedding_model() -> str:
+    raw_model = (os.getenv("EMBEDDING_MODEL") or "").strip()
+    if not raw_model or raw_model.startswith("sentence-transformers/"):
+        return "gemini-embedding-001"
+    return raw_model
+
+
 class Settings(BaseModel):
     """Typed configuration loaded from environment variables."""
 
@@ -53,10 +55,9 @@ class Settings(BaseModel):
         default_factory=lambda: os.getenv("GEMINI_MODEL")
         or os.getenv("LLM_MODEL", "gemini-2.5-flash")
     )
-    embedding_model: str = Field(
-        default_factory=lambda: os.getenv(
-            "EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
-        )
+    embedding_model: str = Field(default_factory=_default_embedding_model)
+    embedding_dimensions: int = Field(
+        default_factory=lambda: int(os.getenv("EMBEDDING_DIMENSIONS", "768"))
     )
     vector_db_path: Path = Field(
         default_factory=_default_vector_db_path
@@ -74,7 +75,7 @@ class Settings(BaseModel):
     chunk_overlap: int = Field(default_factory=lambda: int(os.getenv("CHUNK_OVERLAP", "100")))
     retrieval_top_k: int = Field(default_factory=lambda: int(os.getenv("RETRIEVAL_TOP_K", "4")))
     retrieval_similarity_threshold: float = Field(
-        default_factory=lambda: float(os.getenv("RETRIEVAL_SIMILARITY_THRESHOLD", "0.35"))
+        default_factory=lambda: float(os.getenv("RETRIEVAL_SIMILARITY_THRESHOLD", "0.60"))
     )
     max_history_turns: int = Field(
         default_factory=lambda: int(os.getenv("MAX_HISTORY_TURNS", "6"))

@@ -2,12 +2,8 @@ fastapi
 uvicorn
 pymupdf
 pdfplumber
-langchain
 langchain-text-splitters
-sentence-transformers
-chromadb
 google-genai
 python-dotenv
 pydantic
-pytest
 httpx

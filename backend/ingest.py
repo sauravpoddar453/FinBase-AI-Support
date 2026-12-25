@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
 from pathlib import Path
 
@@ -16,7 +17,28 @@ from app.services.chunking import chunk_document
 from app.services.document_loader import load_pdf_document
 from app.services.embeddings import get_embedding_service
 from app.services.preprocessing import preprocess_documents
+from app.services.retriever import _content_fingerprint
 from app.services.vector_store import VectorStoreService, compute_file_hash
+
+
+def _deduplicate_chunks_for_indexing(chunks: list[dict]) -> list[dict]:
+    """Collapse repeated FAQ/boilerplate clones before embedding while keeping tables and primary sections."""
+    deduped: list[dict] = []
+    seen_keys: set[tuple[str, str]] = set()
+    for chunk in chunks:
+        meta = chunk.get("metadata", {})
+        section = str(meta.get("section", ""))
+        if section.lower() == "table of contents" or len(chunk["text"].strip()) < 40:
+            continue
+        if meta.get("has_table"):
+            deduped.append(chunk)
+            continue
+        key = (section, _content_fingerprint(chunk["text"]))
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
+        deduped.append(chunk)
+    return deduped
 
 
 def ingest_pdfs(force: bool = False) -> dict[str, int]:
@@ -45,7 +67,7 @@ def ingest_pdfs(force: bool = False) -> dict[str, int]:
 
         raw_pages = load_pdf_document(pdf_path)
         cleaned_pages = preprocess_documents(raw_pages)
-        chunks = chunk_document(cleaned_pages)
+        chunks = _deduplicate_chunks_for_indexing(chunk_document(cleaned_pages))
 
         for chunk in chunks:
             chunk["metadata"]["file_hash"] = file_hash
@@ -59,6 +81,10 @@ def ingest_pdfs(force: bool = False) -> dict[str, int]:
             f"[INDEXED] {source_name} | category={chunks[0]['metadata']['category']} "
             f"| pages={len(raw_pages)} | chunks={inserted}"
         )
+
+    prebuilt_path = settings.data_dir / f"{settings.chroma_collection_name}.json.gz"
+    if vector_store.index_path.exists():
+        shutil.copy2(vector_store.index_path, prebuilt_path)
 
     return stats
 

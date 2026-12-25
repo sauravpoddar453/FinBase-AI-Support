@@ -26,7 +26,9 @@ logger = logging.getLogger(__name__)
 
 
 def ensure_vector_store_ready() -> int:
-    """Verify ChromaDB has indexed chunks; run ingestion automatically if empty or missing."""
+    """Verify the vector store has indexed chunks; load prebuilt index or ingest if empty."""
+    import shutil
+
     settings = get_settings()
     vector_store = VectorStoreService(
         persist_directory=settings.vector_db_path,
@@ -34,6 +36,19 @@ def ensure_vector_store_ready() -> int:
     )
     existing_count = vector_store.count()
     if existing_count == 0:
+        prebuilt_path = Path(settings.data_dir) / f"{settings.chroma_collection_name}.json.gz"
+        if prebuilt_path.exists():
+            logger.info("Loading prebuilt vector index from %s...", prebuilt_path)
+            vector_store.persist_directory.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(prebuilt_path, vector_store.index_path)
+            vector_store = VectorStoreService(
+                persist_directory=settings.vector_db_path,
+                collection_name=settings.chroma_collection_name,
+            )
+            existing_count = vector_store.count()
+            logger.info("Prebuilt vector index loaded. Indexed chunks: %d", existing_count)
+            return existing_count
+
         logger.info(
             "Vector store at %s is empty or missing. Running startup ingestion from %s...",
             settings.vector_db_path,
