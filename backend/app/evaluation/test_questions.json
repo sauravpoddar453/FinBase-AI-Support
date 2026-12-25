@@ -1,0 +1,256 @@
+[
+  {
+    "id": "Q01",
+    "type": "direct_numerical",
+    "category": "fixed_deposits_wealth",
+    "question": "What is the minimum and maximum deposit amount for a single FinBase Fixed Deposit booking?",
+    "expected_sources": ["sample_1.pdf"],
+    "expected_section_keywords": ["Fixed Deposit Tenures", "FAQ Directory"],
+    "required_fact_groups": [["₹1,000", "1,000"], ["₹50,00,000", "50,00,000"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q02",
+    "type": "direct_numerical",
+    "category": "fixed_deposits_wealth",
+    "question": "What is the senior citizen interest rate for a 1-year to less than 2-year Fixed Deposit?",
+    "expected_sources": ["sample_1.pdf"],
+    "expected_section_keywords": ["Fixed Deposit Tenures", "FAQ Directory"],
+    "required_fact_groups": [["8.00%", "8%"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q03",
+    "type": "conditional",
+    "category": "fixed_deposits_wealth",
+    "question": "What penalty applies if I break my Fixed Deposit before maturity, and what if I close it within 7 days?",
+    "expected_sources": ["sample_1.pdf"],
+    "expected_section_keywords": ["Premature Liquidation", "FAQ Directory"],
+    "required_fact_groups": [["1.00%", "1%"], ["zero interest", "0% interest", "no interest"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q04",
+    "type": "conditional",
+    "category": "fixed_deposits_wealth",
+    "question": "When is TDS deducted on FD interest, what is the penalty if PAN is not linked, and how can eligible depositors avoid TDS?",
+    "expected_sources": ["sample_1.pdf"],
+    "expected_section_keywords": ["Tax Deducted at Source", "TDS", "FAQ Directory"],
+    "required_fact_groups": [["10%"], ["₹40,000", "40,000"], ["20%"], ["15G"], ["15H"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q05",
+    "type": "exclusion_policy",
+    "category": "fixed_deposits_wealth",
+    "question": "Does FinBase offer cryptocurrency trading like Bitcoin or Ethereum?",
+    "expected_sources": ["sample_1.pdf"],
+    "expected_section_keywords": ["Exclusions", "FAQ Directory"],
+    "required_fact_groups": [["not", "no"], ["cryptocurrency"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q06",
+    "type": "direct_numerical",
+    "category": "payments_upi",
+    "question": "What is the standard daily UPI transfer limit and transaction count limit?",
+    "expected_sources": ["sample_2.pdf"],
+    "expected_section_keywords": ["UPI Limits", "FAQ Directory"],
+    "required_fact_groups": [["₹1,00,000", "1,00,000"], ["20"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q07",
+    "type": "conditional",
+    "category": "payments_upi",
+    "question": "What is the UPI payment limit during the first 24 hours after resetting my UPI PIN?",
+    "expected_sources": ["sample_2.pdf"],
+    "expected_section_keywords": ["UPI Limits", "Cooling Period", "FAQ Directory"],
+    "required_fact_groups": [["₹5,000", "5,000"], ["24 hours", "24-hour"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q08",
+    "type": "conditional",
+    "category": "payments_upi",
+    "question": "How long does a failed UPI auto-reversal take and what compensation is paid if it is delayed?",
+    "expected_sources": ["sample_2.pdf"],
+    "expected_section_keywords": ["Failed Transactions", "Auto-Reversal", "FAQ Directory"],
+    "required_fact_groups": [["T+2"], ["₹100", "100"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q09",
+    "type": "direct_numerical",
+    "category": "credit_cards",
+    "question": "What are the joining fee and cashback rate on the FinBase Neo Credit Card?",
+    "expected_sources": ["sample_3.pdf"],
+    "expected_section_keywords": ["Neo Credit Card", "Master Schedule", "FAQ Directory"],
+    "required_fact_groups": [["lifetime free", "zero", "₹0"], ["1.0%", "1%"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q10",
+    "type": "conditional",
+    "category": "credit_cards",
+    "question": "What is the annual fee for the FinBase Luxe Credit Card, how can it be waived, and what is its foreign currency markup?",
+    "expected_sources": ["sample_3.pdf"],
+    "expected_section_keywords": ["Luxe Credit Card", "Master Schedule", "FAQ Directory"],
+    "required_fact_groups": [["₹999", "999"], ["18% GST"], ["₹1,20,000", "1,20,000"], ["1.50%", "1.5%"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q11",
+    "type": "direct_numerical",
+    "category": "credit_cards",
+    "question": "What is the monthly interest rate (APR) on unpaid credit card balances and how is Minimum Amount Due (MAD) calculated?",
+    "expected_sources": ["sample_3.pdf"],
+    "expected_section_keywords": ["Billing Cycle", "Minimum Amount Due", "Finance Charges", "FAQ Directory"],
+    "required_fact_groups": [["3.49%"], ["41.88%"], ["5%"], ["₹250", "250"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q12",
+    "type": "direct_numerical",
+    "category": "savings_banking",
+    "question": "Is the FinBase Digital Savings Account a zero-balance account and what are the tiered interest rate slabs?",
+    "expected_sources": ["sample_4.pdf"],
+    "expected_section_keywords": ["Account Features", "Tiered Savings Account", "FAQ Directory"],
+    "required_fact_groups": [["zero-balance", "zero balance", "no minimum average balance"], ["3.50%"], ["6.00%"], ["7.00%"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q13",
+    "type": "conditional",
+    "category": "savings_banking",
+    "question": "How many free ATM withdrawals are allowed per month and what is the fee beyond the free allowance?",
+    "expected_sources": ["sample_4.pdf"],
+    "expected_section_keywords": ["Electronic Fund Transfer", "Master Schedule", "FAQ Directory"],
+    "required_fact_groups": [["5"], ["₹21", "21"], ["GST"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q14",
+    "type": "direct_numerical",
+    "category": "personal_loans",
+    "question": "What are the minimum monthly salary and minimum CIBIL credit score required for a salaried personal loan?",
+    "expected_sources": ["sample_5.pdf"],
+    "expected_section_keywords": ["Borrower Eligibility", "FAQ Directory"],
+    "required_fact_groups": [["₹25,000", "25,000"], ["720"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q15",
+    "type": "direct_numerical",
+    "category": "personal_loans",
+    "question": "What processing fee and EMI bounce charge apply to a FinBase personal loan?",
+    "expected_sources": ["sample_5.pdf"],
+    "expected_section_keywords": ["Interest Rate Mechanics", "Repayment", "Master Schedule", "FAQ Directory"],
+    "required_fact_groups": [["1.5%"], ["₹1,000", "1,000"], ["₹15,000", "15,000"], ["₹500", "500"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q16",
+    "type": "direct_factual",
+    "category": "kyc_security",
+    "question": "What items and prerequisites are required to complete Video KYC verification, and what are the agent operating hours?",
+    "expected_sources": ["sample_6.pdf"],
+    "expected_section_keywords": ["Video KYC Process", "FAQ Directory"],
+    "required_fact_groups": [["PAN"], ["paper"], ["9:00 AM", "9:00"], ["8:00 PM", "8:00"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q17",
+    "type": "conditional",
+    "category": "kyc_security",
+    "question": "What is the customer fraud liability if reported within 3 days vs 4 to 7 days, and what is the 24/7 fraud helpline?",
+    "expected_sources": ["sample_6.pdf"],
+    "expected_section_keywords": ["Electronic Fraud", "Zero Liability", "Emergency Account", "FAQ Directory"],
+    "required_fact_groups": [["zero liability", "100%"], ["₹5,000", "5,000"], ["1800-FIN-BASE", "1800-346-2273"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q18",
+    "type": "multi_turn_turn1",
+    "category": "fixed_deposits_wealth",
+    "conversation_id": "eval_conv_fd",
+    "question": "What is the regular customer interest rate for a 1-year fixed deposit?",
+    "expected_sources": ["sample_1.pdf"],
+    "expected_section_keywords": ["Fixed Deposit Tenures", "FAQ Directory"],
+    "required_fact_groups": [["7.50%"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q19",
+    "type": "multi_turn_followup",
+    "category": "fixed_deposits_wealth",
+    "conversation_id": "eval_conv_fd",
+    "question": "What about senior citizens?",
+    "expected_sources": ["sample_1.pdf"],
+    "expected_section_keywords": ["Fixed Deposit Tenures", "FAQ Directory"],
+    "required_fact_groups": [["8.00%"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q20",
+    "type": "multi_turn_turn1",
+    "category": "personal_loans",
+    "conversation_id": "eval_conv_loan",
+    "question": "What is the foreclosure charge if I close my personal loan in 18 months?",
+    "expected_sources": ["sample_5.pdf"],
+    "expected_section_keywords": ["Foreclosure", "FAQ Directory"],
+    "required_fact_groups": [["3%", "3.0%"], ["18% GST", "GST"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q21",
+    "type": "multi_turn_followup",
+    "category": "personal_loans",
+    "conversation_id": "eval_conv_loan",
+    "question": "What if I close it after 26 months?",
+    "expected_sources": ["sample_5.pdf"],
+    "expected_section_keywords": ["Foreclosure", "FAQ Directory"],
+    "required_fact_groups": [["1.5%"]],
+    "should_abstain": false
+  },
+  {
+    "id": "Q22",
+    "type": "out_of_scope",
+    "category": "unsupported",
+    "question": "Does FinBase offer a 30-year home loan?",
+    "expected_sources": [],
+    "expected_section_keywords": [],
+    "required_fact_groups": [],
+    "should_abstain": true
+  },
+  {
+    "id": "Q23",
+    "type": "out_of_scope",
+    "category": "unsupported",
+    "question": "What is the interest rate on a FinBase car loan?",
+    "expected_sources": [],
+    "expected_section_keywords": [],
+    "required_fact_groups": [],
+    "should_abstain": true
+  },
+  {
+    "id": "Q24",
+    "type": "out_of_scope",
+    "category": "unsupported",
+    "question": "Does FinBase provide international student education loans?",
+    "expected_sources": [],
+    "expected_section_keywords": [],
+    "required_fact_groups": [],
+    "should_abstain": true
+  },
+  {
+    "id": "Q25",
+    "type": "out_of_scope",
+    "category": "unsupported",
+    "question": "What is the baggage loss coverage on FinBase flight ticket bookings?",
+    "expected_sources": [],
+    "expected_section_keywords": [],
+    "required_fact_groups": [],
+    "should_abstain": true
+  }
+]
